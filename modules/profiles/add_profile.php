@@ -1,4 +1,5 @@
 <?php
+session_start();
 include "../../config/database.php";
 
 if(isset($_POST['save'])) {
@@ -72,12 +73,8 @@ if(isset($_POST['save'])) {
     $armaments = $_POST['armaments'];
     $companions_during_arrest = $_POST['companions_during_arrest'];
     
-    // Status (from your existing table)
+    // Status
     $status = $_POST['status'];
-    
-    // Since your table doesn't have all these fields, we'll store additional data in a JSON column
-    // or you can alter your table to include these fields. For now, I'll create a separate
-    // table for biographical data or store as JSON in address field (temporary solution)
     
     // Prepare additional data as JSON
     $additional_data = json_encode([
@@ -155,11 +152,21 @@ if(isset($_POST['save'])) {
     )";
     
     if($conn->query($sql)) {
-        echo "<div style='background: #d4edda; color: #155724; padding: 10px; margin-bottom: 20px; border-radius: 4px;'>Profile Successfully Added with ID: $pid</div>";
+        echo "<div class='alert alert-success'>
+                <i class='fas fa-check-circle'></i>
+                Profile Successfully Added! 
+                <strong>ID: $pid</strong>
+              </div>";
     } else {
-        echo "<div style='background: #f8d7da; color: #721c24; padding: 10px; margin-bottom: 20px; border-radius: 4px;'>Error: " . $conn->error . "</div>";
+        echo "<div class='alert alert-danger'>
+                <i class='fas fa-exclamation-triangle'></i>
+                Error: " . $conn->error . "
+              </div>";
     }
 }
+
+// Get active session user
+$username = isset($_SESSION['username']) ? $_SESSION['username'] : 'User';
 ?>
 
 <!DOCTYPE html>
@@ -167,147 +174,195 @@ if(isset($_POST['save'])) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="../../assets/images/PNP logo.png">
     <link rel="stylesheet" href="../../assets/css/add_profile.css">
-    <title>PNP Biographical Profile Form</title>
-    <style>
-        /* Additional styles for dropdowns */
-        select[name="barangay"], select[name="provincial_address"] {
-            width: 100%;
-            padding: 6px 8px;
-            border: 1px solid #999;
-            border-radius: 3px;
-            font-size: 13px;
-            background-color: white;
-        }
-        select[name="barangay"]:focus, select[name="provincial_address"]:focus {
-            outline: 1px solid #003366;
-        }
-    </style>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <title>Add Profile | PNP Biographical Profile Form | Manolo Fortich Police Station</title>
 </head>
 <body>
+
+<!-- Sidebar -->
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+        <div class="logo">
+            <i class="fas fa-shield-alt"></i>
+            <span>PNP Profiling</span>
+        </div>
+        <button class="menu-toggle" id="menu-toggle">
+            <i class="fas fa-bars"></i>
+        </button>
+    </div>
+    <div class="sidebar-menu">
+        <a href="../../dashboard/dashboard.php">
+            <i class="fas fa-tachometer-alt"></i>
+            <span>Dashboard</span>
+        </a>
+        <a href="add_profile.php" class="active">
+            <i class="fas fa-user-plus"></i>
+            <span>Add Profile</span>
+        </a>
+        <a href="../profiles/view_profiles.php">
+            <i class="fas fa-users"></i>
+            <span>View Profiles</span>
+        </a>
+        <a href="../../reports/generate_report.php">
+            <i class="fas fa-chart-bar"></i>
+            <span>Reports</span>
+        </a>
+        <a href="../../logout.php" class="logout">
+            <i class="fas fa-sign-out-alt"></i>
+            <span>Logout</span>
+        </a>
+    </div>
+</div>
+
+<!-- Main Content -->
+<div class="main-content">
+    <div class="top-bar">
+        <div class="user-info">
+            <i class="fas fa-user-circle"></i>
+            <span>Welcome, <?php echo htmlspecialchars($username); ?></span>
+        </div>
+        <div class="date-time" id="currentDateTime"></div>
+    </div>
+
     <div class="container">
+        <!-- Header with Police Seal and Logo -->
         <div class="header">
-            <h1>Department of the Interior and Local Government</h1>
-            <h2>PHILIPPINE NATIONAL POLICE</h2>
-            <h3>BUKIDNON POLICE PROVINCIAL OFFICE</h3>
-            <h3>MANOLO FORTICH POLICE STATION</h3>
-            <p>Manolo Fortich, Bukidnon, 8703</p>
-            <p class="phone">☎️ (088-228) 2244</p>
-            <h2 style="margin-top: 20px;">BIOGRAPHICAL PROFILE FORM</h2>
+            <div class="header-content">
+                <div class="police-badge">
+                    <i class="fas fa-shield-alt"></i>
+                </div>
+                <div class="header-text">
+                    <h1>Republic of the Philippines</h1>
+                    <h2>PHILIPPINE NATIONAL POLICE</h2>
+                    <h3>BUKIDNON POLICE PROVINCIAL OFFICE</h3>
+                    <h4>MANOLO FORTICH POLICE STATION</h4>
+                    <p>Poblacion, Manolo Fortich, Bukidnon, 8703</p>
+                    <p class="phone"><i class="fas fa-phone-alt"></i> (088) 228-2244 | <i class="fas fa-envelope"></i> mfs.pnp@pgmail.com</p>
+                </div>
+            </div>
+            <div class="form-title">
+                <h2>BIOGRAPHICAL PROFILE FORM</h2>
+                <p>PNP Form No. 2024-001 | Personal Data Sheet</p>
+            </div>
         </div>
 
-        <form method="POST">
+        <form method="POST" id="profileForm">
             <!-- Section I: Personal Data -->
             <div class="section">
-                <div class="section-title">I. PERSONAL DATA</div>
+                <div class="section-title">
+                    <i class="fas fa-user"></i>
+                    I. PERSONAL DATA
+                </div>
                 <div class="section-content">
                     <div class="form-row">
                         <div class="form-group">
-                            <label>First Name:</label>
-                            <input type="text" name="first_name" required>
+                            <label><i class="fas fa-user-tag"></i> First Name *</label>
+                            <input type="text" name="first_name" required placeholder="Enter first name">
                         </div>
                         <div class="form-group">
-                            <label>Last Name:</label>
-                            <input type="text" name="last_name" required>
+                            <label><i class="fas fa-user-tag"></i> Last Name *</label>
+                            <input type="text" name="last_name" required placeholder="Enter last name">
                         </div>
                         <div class="form-group">
-                            <label>Alias:</label>
-                            <input type="text" name="alias">
+                            <label><i class="fas fa-user-secret"></i> Alias/Nickname</label>
+                            <input type="text" name="alias" placeholder="Enter alias if any">
                         </div>
                     </div>
 
                     <div class="form-row">
                         <div class="form-group">
-                            <label>Group/Gang Affiliation:</label>
-                            <input type="text" name="group_affiliation">
+                            <label><i class="fas fa-users"></i> Group/Gang Affiliation</label>
+                            <input type="text" name="group_affiliation" placeholder="Enter group affiliation">
                         </div>
                         <div class="form-group">
-    <label>Position/Role:</label>
-    <select name="position">
-        <option value="" style="font-size: larger; font-weight: bold; font-style:italic;">Select Position</option>
-        <option value="Mariyana Victor">Mariyana Victor</option>
-        <option value="Shabu Victor">Shabu Victor</option>
-        <option value="Runner">Runner</option>
-        <option value="Lookout">Lookout</option>
-        <option value="Financier">Financier</option>
-        <option value="Drug Courier">Drug Courier</option>
-        <option value="Drug Pusher">Drug Pusher</option>
-        <option value="Drug User">Drug User</option>
-        <option value="Member">Member</option>
-        <option value="Leader">Leader</option>
-        <option value="Other">Other (please specify)</option>
-    </select>
-    <!-- Optional: Add text input for "Other" if needed -->
-    <!-- <input type="text" name="position_other" placeholder="If Other, please specify" style="margin-top: 5px;"> -->
-</div>
+                            <label><i class="fas fa-user-graduate"></i> Position/Role</label>
+                            <select name="position">
+                                <option value="">Select Position</option>
+                                <option value="Mariyana Victor">Mariyana Victor</option>
+                                <option value="Shabu Victor">Shabu Victor</option>
+                                <option value="Runner">Runner</option>
+                                <option value="Lookout">Lookout</option>
+                                <option value="Financier">Financier</option>
+                                <option value="Drug Courier">Drug Courier</option>
+                                <option value="Drug Pusher">Drug Pusher</option>
+                                <option value="Drug User">Drug User</option>
+                                <option value="Member">Member</option>
+                                <option value="Leader">Leader</option>
+                                <option value="Other">Other (please specify)</option>
+                            </select>
+                        </div>
                     </div>
 
                     <div class="form-row">
                         <div class="form-group">
-                            <label>Age:</label>
-                            <input type="number" name="age">
+                            <label><i class="fas fa-calendar-alt"></i> Age</label>
+                            <input type="number" name="age" placeholder="Enter age">
                         </div>
                         <div class="form-group">
-                            <label>Sex:</label>
-                            <select name="gender">
+                            <label><i class="fas fa-venus-mars"></i> Sex *</label>
+                            <select name="gender" required>
+                                <option value="">Select Gender</option>
                                 <option value="Male">Male</option>
                                 <option value="Female">Female</option>
                             </select>
                         </div>
                         <div class="form-group">
-                            <label>Date of Birth:</label>
+                            <label><i class="fas fa-birthday-cake"></i> Date of Birth</label>
                             <input type="date" name="birthdate">
                         </div>
                     </div>
 
                     <div class="form-row">
                         <div class="form-group">
-                            <label>Place of Birth:</label>
-                            <input type="text" name="pob">
+                            <label><i class="fas fa-map-marker-alt"></i> Place of Birth</label>
+                            <input type="text" name="pob" placeholder="Enter place of birth">
                         </div>
                         <div class="form-group">
-                            <label>Educational Attainment:</label>
-                            <input type="text" name="educational_attainment">
-                        </div>
-                    </div>
-
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label>Occupation/Profession:</label>
-                            <input type="text" name="occupation">
-                        </div>
-                        <div class="form-group">
-                            <label>Company/Office:</label>
-                            <input type="text" name="company_office">
+                            <label><i class="fas fa-graduation-cap"></i> Educational Attainment</label>
+                            <input type="text" name="educational_attainment" placeholder="Highest educational level">
                         </div>
                     </div>
 
                     <div class="form-row">
                         <div class="form-group">
-                            <label>Technical Skills:</label>
-                            <input type="text" name="technical_skills">
+                            <label><i class="fas fa-briefcase"></i> Occupation/Profession</label>
+                            <input type="text" name="occupation" placeholder="Current occupation">
                         </div>
                         <div class="form-group">
-                            <label>Ethnic Group:</label>
-                            <input type="text" name="ethnic_group">
-                        </div>
-                    </div>
-
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label>Language/Dialect:</label>
-                            <input type="text" name="language_dialect">
-                        </div>
-                        <div class="form-group">
-                            <label>Present Address:</label>
-                            <textarea name="present_address"></textarea>
+                            <label><i class="fas fa-building"></i> Company/Office</label>
+                            <input type="text" name="company_office" placeholder="Company name">
                         </div>
                     </div>
 
                     <div class="form-row">
                         <div class="form-group">
-                            <label>Provincial Address (Province):</label>
+                            <label><i class="fas fa-tools"></i> Technical Skills</label>
+                            <input type="text" name="technical_skills" placeholder="Special skills/training">
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-globe"></i> Ethnic Group</label>
+                            <input type="text" name="ethnic_group" placeholder="Ethnic affiliation">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label><i class="fas fa-language"></i> Language/Dialect</label>
+                            <input type="text" name="language_dialect" placeholder="Spoken languages">
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-home"></i> Present Address</label>
+                            <textarea name="present_address" placeholder="Complete present address"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label><i class="fas fa-map-pin"></i> Provincial Address</label>
                             <select name="provincial_address">
+                                <option value="">Select Province</option>
                                 <option value="Bukidnon">Bukidnon</option>
                                 <option value="Misamis Oriental">Misamis Oriental</option>
                                 <option value="Misamis Occidental">Misamis Occidental</option>
@@ -319,7 +374,7 @@ if(isset($_POST['save'])) {
                             </select>
                         </div>
                         <div class="form-group">
-                            <label>Barangay (Manolo Fortich):</label>
+                            <label><i class="fas fa-location-dot"></i> Barangay (Manolo Fortich) *</label>
                             <select name="barangay" required>
                                 <option value="">Select Barangay</option>
                                 <option value="Agusan Canyon">Agusan Canyon</option>
@@ -348,9 +403,9 @@ if(isset($_POST['save'])) {
 
                     <div class="form-row">
                         <div class="form-group">
-                            <label>Civil Status:</label>
+                            <label><i class="fas fa-heart"></i> Civil Status</label>
                             <select name="civil_status">
-                                <option value="">Select</option>
+                                <option value="">Select Status</option>
                                 <option value="Single">Single</option>
                                 <option value="Married">Married</option>
                                 <option value="Divorced">Divorced</option>
@@ -359,91 +414,89 @@ if(isset($_POST['save'])) {
                             </select>
                         </div>
                         <div class="form-group">
-                            <label>Citizenship:</label>
-                            <input type="text" name="citizenship">
+                            <label><i class="fas fa-passport"></i> Citizenship</label>
+                            <input type="text" name="citizenship" placeholder="e.g., Filipino">
                         </div>
                         <div class="form-group">
-    <label>Religion:</label>
-    <div style="display: flex; gap: 10px; align-items: center;">
-        <select name="religion_select" id="religion_select" style="flex: 1; padding: 6px 8px; border: 1px solid #999; border-radius: 3px; font-size: 13px;">
-            <option value="">-- Select from list --</option>
-            <option value="Roman Catholic">Roman Catholic</option>
-            <option value="Iglesia ni Cristo (INC)">Iglesia ni Cristo (INC)</option>
-            <option value="Muslim/Islam">Muslim/Islam</option>
-            <option value="Seventh-day Adventist">Seventh-day Adventist</option>
-            <option value="Born Again Christian">Born Again Christian</option>
-            <option value="Jehovah's Witnesses">Jehovah's Witnesses</option>
-            <option value="Philippine Independent Church (Aglipayan)">Philippine Independent Church (Aglipayan)</option>
-            <option value="UCCP (United Church of Christ in the Philippines)">UCCP (United Church of Christ in the Philippines)</option>
-            <option value="Baptist">Baptist</option>
-            <option value="Mormon (LDS)">Mormon (LDS)</option>
-            <option value="Other">-- Other (type below) --</option>
-        </select>
-        <span style="font-weight: bold; color: #003366;">OR</span>
-        <input type="text" name="religion" id="religion_manual" placeholder="Type religion here" style="flex: 1; padding: 6px 8px; border: 1px solid #999; border-radius: 3px; font-size: 13px;">
-    </div>
-    <small style="color: #666; display: block; margin-top: 5px;">You can either select from the dropdown OR type your own religion</small>
-</div>
+                            <label><i class="fas fa-church"></i> Religion</label>
+                            <div class="religion-group">
+                                <select name="religion_select" id="religion_select">
+                                    <option value="">-- Select Religion --</option>
+                                    <option value="Roman Catholic">Roman Catholic</option>
+                                    <option value="Iglesia ni Cristo (INC)">Iglesia ni Cristo (INC)</option>
+                                    <option value="Muslim/Islam">Muslim/Islam</option>
+                                    <option value="Seventh-day Adventist">Seventh-day Adventist</option>
+                                    <option value="Born Again Christian">Born Again Christian</option>
+                                    <option value="Jehovah's Witnesses">Jehovah's Witnesses</option>
+                                    <option value="Philippine Independent Church (Aglipayan)">Philippine Independent Church (Aglipayan)</option>
+                                    <option value="UCCP">UCCP (United Church of Christ)</option>
+                                    <option value="Baptist">Baptist</option>
+                                    <option value="Mormon (LDS)">Mormon (LDS)</option>
+                                    <option value="Other">-- Other (type below) --</option>
+                                </select>
+                                <input type="text" name="religion" id="religion_manual" placeholder="Or type religion here">
+                            </div>
+                        </div>
                     </div>
 
                     <div class="form-row">
                         <div class="form-group">
-                            <label>Height (ft/in):</label>
+                            <label><i class="fas fa-ruler"></i> Height (ft/in)</label>
                             <input type="text" name="height" placeholder="e.g., 5'5&quot;">
                         </div>
                         <div class="form-group">
-                            <label>Weight (kg):</label>
-                            <input type="number" name="weight">
+                            <label><i class="fas fa-weight-hanging"></i> Weight (kg)</label>
+                            <input type="number" name="weight" placeholder="Enter weight in kg">
                         </div>
-                    </div>
-                    <div class="form-row">
-    <div class="form-group">
-        <label>Eyes Color:</label>
-        <select name="eyes_color" style="width: 100%; padding: 6px 8px; border: 1px solid #999; border-radius: 3px; font-size: 13px;">
-            <option value="">Select Eye Color</option>
-            <option value="Black">Black</option>
-            <option value="Brown">Brown</option>
-            <option value="Dark Brown">Dark Brown</option>
-            <option value="Light Brown">Light Brown</option>
-            <option value="Hazel">Hazel</option>
-            <option value="Blue">Blue</option>
-            <option value="Green">Green</option>
-            <option value="Gray">Gray</option>
-            <option value="Amber">Amber</option>
-        </select>
-    </div>
-    <div class="form-group">
-        <label>Hair Color:</label>
-        <select name="hair_color" style="width: 100%; padding: 6px 8px; border: 1px solid #999; border-radius: 3px; font-size: 13px;">
-            <option value="">Select Hair Color</option>
-            <option value="Black">Black</option>
-            <option value="Brown">Brown</option>
-            <option value="Dark Brown">Dark Brown</option>
-            <option value="Light Brown">Light Brown</option>
-            <option value="Blonde">Blonde</option>
-            <option value="Gray">Gray</option>
-            <option value="White">White</option>
-            <option value="Red">Red</option>
-            <option value="Auburn">Auburn</option>
-        </select>
-    </div>
-</div>
                     </div>
 
                     <div class="form-row">
                         <div class="form-group">
-                            <label>Complexion:</label>
-                            <input type="text" name="complexion">
+                            <label><i class="fas fa-eye"></i> Eyes Color</label>
+                            <select name="eyes_color">
+                                <option value="">Select Eye Color</option>
+                                <option value="Black">Black</option>
+                                <option value="Brown">Brown</option>
+                                <option value="Dark Brown">Dark Brown</option>
+                                <option value="Light Brown">Light Brown</option>
+                                <option value="Hazel">Hazel</option>
+                                <option value="Blue">Blue</option>
+                                <option value="Green">Green</option>
+                                <option value="Gray">Gray</option>
+                                <option value="Amber">Amber</option>
+                            </select>
                         </div>
                         <div class="form-group">
-                            <label>Distinguishing Marks/Tattoo:</label>
-                            <textarea name="distinguishing_marks"></textarea>
+                            <label><i class="fas fa-hand-peace"></i> Hair Color</label>
+                            <select name="hair_color">
+                                <option value="">Select Hair Color</option>
+                                <option value="Black">Black</option>
+                                <option value="Brown">Brown</option>
+                                <option value="Dark Brown">Dark Brown</option>
+                                <option value="Light Brown">Light Brown</option>
+                                <option value="Blonde">Blonde</option>
+                                <option value="Gray">Gray</option>
+                                <option value="White">White</option>
+                                <option value="Red">Red</option>
+                                <option value="Auburn">Auburn</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label><i class="fas fa-palette"></i> Complexion</label>
+                            <input type="text" name="complexion" placeholder="e.g., Fair, Dark, Medium">
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-tattoo"></i> Distinguishing Marks/Tattoo</label>
+                            <textarea name="distinguishing_marks" placeholder="Any visible marks, scars, or tattoos"></textarea>
                         </div>
                     </div>
 
                     <div class="form-group">
-                        <label>Built:</label>
-                        <div style="display: flex; gap: 20px;">
+                        <label><i class="fas fa-user-friends"></i> Built</label>
+                        <div class="radio-group">
                             <label><input type="radio" name="built" value="Small"> Small</label>
                             <label><input type="radio" name="built" value="Medium"> Medium</label>
                             <label><input type="radio" name="built" value="Large"> Large</label>
@@ -454,34 +507,33 @@ if(isset($_POST['save'])) {
 
             <!-- Arrest Information -->
             <div class="section">
-                <div class="section-title">ARREST INFORMATION</div>
+                <div class="section-title">
+                    <i class="fas fa-gavel"></i>
+                    ARREST INFORMATION
+                </div>
                 <div class="section-content">
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label>Previous Arrest Record:</label>
-                            <textarea name="previous_arrest_record"></textarea>
-                        </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-file-alt"></i> Previous Arrest Record</label>
+                        <textarea name="previous_arrest_record" placeholder="List any previous arrests"></textarea>
                     </div>
                     <div class="form-row">
                         <div class="form-group">
-                            <label>Specific Charge:</label>
-                            <input type="text" name="specific_charge">
+                            <label><i class="fas fa-balance-scale"></i> Specific Charge</label>
+                            <input type="text" name="specific_charge" placeholder="Nature of charge">
                         </div>
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-clock"></i> Date/Time/Place of Arrest</label>
+                        <textarea name="date_time_place_arrest" placeholder="When and where the arrest took place"></textarea>
                     </div>
                     <div class="form-row">
                         <div class="form-group">
-                            <label>Date/Time/Place of Arrest:</label>
-                            <textarea name="date_time_place_arrest"></textarea>
-                        </div>
-                    </div>
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label>Name of Arresting Officer:</label>
-                            <input type="text" name="arresting_officer">
+                            <label><i class="fas fa-user-shield"></i> Name of Arresting Officer</label>
+                            <input type="text" name="arresting_officer" placeholder="Full name of arresting officer">
                         </div>
                         <div class="form-group">
-                            <label>Unit/Office of Arresting Officer:</label>
-                            <input type="text" name="arresting_officer_unit">
+                            <label><i class="fas fa-building"></i> Unit/Office of Arresting Officer</label>
+                            <input type="text" name="arresting_officer_unit" placeholder="Police station/unit">
                         </div>
                     </div>
                 </div>
@@ -489,148 +541,157 @@ if(isset($_POST['save'])) {
 
             <!-- Section II: Family Background -->
             <div class="section">
-                <div class="section-title">II. FAMILY BACKGROUND</div>
+                <div class="section-title">
+                    <i class="fas fa-family"></i>
+                    II. FAMILY BACKGROUND
+                </div>
                 <div class="section-content">
-                    <h4>Parents</h4>
-                    <div class="two-column">
-                        <div class="sub-section">
-                            <h4>Father</h4>
+                    <div class="family-grid">
+                        <div class="family-card">
+                            <h4><i class="fas fa-user-tie"></i> Father's Information</h4>
                             <div class="form-group">
-                                <label>Name:</label>
-                                <input type="text" name="father_name">
+                                <label>Full Name</label>
+                                <input type="text" name="father_name" placeholder="Father's full name">
                             </div>
                             <div class="form-group">
-                                <label>Known Address:</label>
-                                <input type="text" name="father_address">
+                                <label>Known Address</label>
+                                <input type="text" name="father_address" placeholder="Current address">
                             </div>
                             <div class="form-row">
                                 <div class="form-group">
-                                    <label>DOB:</label>
+                                    <label>Date of Birth</label>
                                     <input type="date" name="father_dob">
                                 </div>
                                 <div class="form-group">
-                                    <label>POB:</label>
-                                    <input type="text" name="father_pob">
+                                    <label>Place of Birth</label>
+                                    <input type="text" name="father_pob" placeholder="Place of birth">
                                 </div>
                             </div>
                             <div class="form-row">
                                 <div class="form-group">
-                                    <label>Age:</label>
-                                    <input type="number" name="father_age">
+                                    <label>Age</label>
+                                    <input type="number" name="father_age" placeholder="Age">
                                 </div>
                                 <div class="form-group">
-                                    <label>Occupation:</label>
-                                    <input type="text" name="father_occupation">
+                                    <label>Occupation</label>
+                                    <input type="text" name="father_occupation" placeholder="Occupation">
                                 </div>
                             </div>
                         </div>
 
-                        <div class="sub-section">
-                            <h4>Mother</h4>
+                        <div class="family-card">
+                            <h4><i class="fas fa-user-female"></i> Mother's Information</h4>
                             <div class="form-group">
-                                <label>Name:</label>
-                                <input type="text" name="mother_name">
+                                <label>Full Name</label>
+                                <input type="text" name="mother_name" placeholder="Mother's full name">
                             </div>
                             <div class="form-group">
-                                <label>Known Address:</label>
-                                <input type="text" name="mother_address">
+                                <label>Known Address</label>
+                                <input type="text" name="mother_address" placeholder="Current address">
                             </div>
                             <div class="form-row">
                                 <div class="form-group">
-                                    <label>DOB:</label>
+                                    <label>Date of Birth</label>
                                     <input type="date" name="mother_dob">
                                 </div>
                                 <div class="form-group">
-                                    <label>POB:</label>
-                                    <input type="text" name="mother_pob">
+                                    <label>Place of Birth</label>
+                                    <input type="text" name="mother_pob" placeholder="Place of birth">
                                 </div>
                             </div>
                             <div class="form-row">
                                 <div class="form-group">
-                                    <label>Age:</label>
-                                    <input type="number" name="mother_age">
+                                    <label>Age</label>
+                                    <input type="number" name="mother_age" placeholder="Age">
                                 </div>
                                 <div class="form-group">
-                                    <label>Occupation:</label>
-                                    <input type="text" name="mother_occupation">
+                                    <label>Occupation</label>
+                                    <input type="text" name="mother_occupation" placeholder="Occupation">
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <h4>Spouse</h4>
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Name</th>
-                                <th>Age</th>
-                                <th>Occupation</th>
-                                <th>Provincial Address</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td><input type="text" name="spouse_name" placeholder="None"></td>
-                                <td><input type="text" name="spouse_age" placeholder="None"></td>
-                                <td><input type="text" name="spouse_occupation" placeholder="None"></td>
-                                <td><input type="text" name="spouse_address" placeholder="None"></td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    <div class="spouse-section">
+                        <h4><i class="fas fa-heart"></i> Spouse Information</h4>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Spouse Name</label>
+                                <input type="text" name="spouse_name" placeholder="Spouse's full name">
+                            </div>
+                            <div class="form-group">
+                                <label>Age</label>
+                                <input type="text" name="spouse_age" placeholder="Age">
+                            </div>
+                            <div class="form-group">
+                                <label>Occupation</label>
+                                <input type="text" name="spouse_occupation" placeholder="Occupation">
+                            </div>
+                            <div class="form-group">
+                                <label>Address</label>
+                                <input type="text" name="spouse_address" placeholder="Current address">
+                            </div>
+                        </div>
+                    </div>
 
-                    <h4>Siblings</h4>
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Name</th>
-                                <th>Age</th>
-                                <th>Occupation</th>
-                                <th>Status</th>
-                                <th>Address</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td><input type="text" name="sibling1_name" placeholder="None"></td>
-                                <td><input type="text" name="sibling1_age" placeholder="None"></td>
-                                <td><input type="text" name="sibling1_occupation" placeholder="None"></td>
-                                <td><input type="text" name="sibling1_status" placeholder="None"></td>
-                                <td><input type="text" name="sibling1_address" placeholder="None"></td>
-                            </tr>
-                            <tr>
-                                <td><input type="text" name="sibling2_name" placeholder="None"></td>
-                                <td><input type="text" name="sibling2_age" placeholder="None"></td>
-                                <td><input type="text" name="sibling2_occupation" placeholder="None"></td>
-                                <td><input type="text" name="sibling2_status" placeholder="None"></td>
-                                <td><input type="text" name="sibling2_address" placeholder="None"></td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    <h4><i class="fas fa-children"></i> Siblings Information</h4>
+                    <div class="table-responsive">
+                        <table class="siblings-table">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Age</th>
+                                    <th>Occupation</th>
+                                    <th>Status</th>
+                                    <th>Address</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><input type="text" name="sibling1_name" placeholder="Sibling name"></td>
+                                    <td><input type="text" name="sibling1_age" placeholder="Age"></td>
+                                    <td><input type="text" name="sibling1_occupation" placeholder="Occupation"></td>
+                                    <td><input type="text" name="sibling1_status" placeholder="Status"></td>
+                                    <td><input type="text" name="sibling1_address" placeholder="Address"></td>
+                                </tr>
+                                <tr>
+                                    <td><input type="text" name="sibling2_name" placeholder="Sibling name"></td>
+                                    <td><input type="text" name="sibling2_age" placeholder="Age"></td>
+                                    <td><input type="text" name="sibling2_occupation" placeholder="Occupation"></td>
+                                    <td><input type="text" name="sibling2_status" placeholder="Status"></td>
+                                    <td><input type="text" name="sibling2_address" placeholder="Address"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
 
             <!-- Section III: Tactical Information -->
             <div class="section">
-                <div class="section-title">III. TACTICAL INFORMATION</div>
+                <div class="section-title">
+                    <i class="fas fa-skull"></i>
+                    III. TACTICAL INFORMATION
+                </div>
                 <div class="section-content">
                     <div class="form-row">
                         <div class="form-group">
-                            <label>Drugs Involved:</label>
-                            <input type="text" name="drugs_involved">
+                            <label><i class="fas fa-capsules"></i> Drugs Involved</label>
+                            <input type="text" name="drugs_involved" placeholder="Type of drugs involved">
                         </div>
                         <div class="form-group">
-                            <label>Vehicles Used:</label>
-                            <input type="text" name="vehicles_used">
+                            <label><i class="fas fa-car"></i> Vehicles Used</label>
+                            <input type="text" name="vehicles_used" placeholder="Vehicles used in activities">
                         </div>
                     </div>
                     <div class="form-row">
                         <div class="form-group">
-                            <label>Armaments:</label>
-                            <input type="text" name="armaments">
+                            <label><i class="fas fa-gun"></i> Armaments</label>
+                            <input type="text" name="armaments" placeholder="Weapons used">
                         </div>
                         <div class="form-group">
-                            <label>Comparison/s During Arrest:</label>
-                            <input type="text" name="companions_during_arrest">
+                            <label><i class="fas fa-users"></i> Companions During Arrest</label>
+                            <input type="text" name="companions_during_arrest" placeholder="Names of companions">
                         </div>
                     </div>
                 </div>
@@ -638,10 +699,13 @@ if(isset($_POST['save'])) {
 
             <!-- Status Section -->
             <div class="section">
-                <div class="section-title">STATUS / CLASSIFICATION</div>
+                <div class="section-title">
+                    <i class="fas fa-chart-line"></i>
+                    STATUS / CLASSIFICATION
+                </div>
                 <div class="section-content">
                     <div class="form-group">
-                        <label>Current Status:</label>
+                        <label>Current Status *</label>
                         <select name="status" required>
                             <option value="Under Monitoring">Under Monitoring</option>
                             <option value="Rehabilitation">Rehabilitation</option>
@@ -653,57 +717,69 @@ if(isset($_POST['save'])) {
                 </div>
             </div>
 
-            <!-- Additional Information from first image -->
+            <!-- Additional Information -->
             <div class="section">
-                <div class="section-title">ADDITIONAL INFORMATION</div>
+                <div class="section-title">
+                    <i class="fas fa-info-circle"></i>
+                    ADDITIONAL INFORMATION
+                </div>
                 <div class="section-content">
                     <div class="form-group">
-                        <label>Name of Company/Organization:</label>
-                        <input type="text" name="company_name">
+                        <label>Name of Company/Organization</label>
+                        <input type="text" name="company_name" placeholder="Company or organization name">
                     </div>
                     <div class="form-group">
-                        <label>Address of Company/Organization:</label>
-                        <input type="text" name="company_address">
+                        <label>Address of Company/Organization</label>
+                        <input type="text" name="company_address" placeholder="Company address">
                     </div>
                     <div class="form-row">
                         <div class="form-group">
-                            <label>City, State, ZIP:</label>
-                            <input type="text" name="company_city">
+                            <label>City, State, ZIP</label>
+                            <input type="text" name="company_city" placeholder="City, State, ZIP">
                         </div>
                         <div class="form-group">
-                            <label>Telephone Number:</label>
-                            <input type="text" name="company_phone">
+                            <label>Telephone Number</label>
+                            <input type="text" name="company_phone" placeholder="Contact number">
                         </div>
                     </div>
                     <div class="form-group">
-                        <label>Fax Number:</label>
-                        <input type="text" name="company_fax">
+                        <label>Fax Number</label>
+                        <input type="text" name="company_fax" placeholder="Fax number">
                     </div>
                     <div class="note">
-                        For additional information about this document, please contact the U.S. Department of Justice (DOJ) at 1-800-225-5328.
+                        <i class="fas fa-info-circle"></i>
+                        For additional information about this document, please contact the PNP Manolo Fortich Police Station at (088) 228-2244.
                     </div>
                     <div class="form-group">
-                        <label>Influence by Hispanic or Latino Americans and Other Immigrants:</label>
-                        <textarea name="influence_info"></textarea>
+                        <label>Influence by Hispanic or Latino Americans and Other Immigrants</label>
+                        <textarea name="influence_info" placeholder="Any cultural influences"></textarea>
                     </div>
                     <div class="form-group">
-                        <label>Other Significant Developments:</label>
-                        <div style="display: flex; gap: 20px;">
+                        <label>Other Significant Developments</label>
+                        <div class="radio-group">
                             <label><input type="radio" name="significant_developments" value="NONE"> NONE</label>
                             <label><input type="radio" name="significant_developments" value="ONE"> ONE</label>
                         </div>
                     </div>
                     <div class="form-group">
-                        <label>Recommendation:</label>
-                        <input type="text" name="recommendation" value="FOR DELISTING" readonly style="background: #f0f0f0;">
+                        <label>Recommendation</label>
+                        <input type="text" name="recommendation" value="FOR DELISTING" readonly>
                     </div>
                 </div>
             </div>
 
-            <div style="text-align: center;">
-                <button type="submit" name="save" class="btn-save">SAVE PROFILE</button>
+            <div class="form-actions">
+                <button type="reset" class="btn-reset">
+                    <i class="fas fa-undo-alt"></i> Reset Form
+                </button>
+                <button type="submit" name="save" class="btn-save">
+                    <i class="fas fa-save"></i> Save Profile
+                </button>
             </div>
         </form>
     </div>
+</div>
+
+<script src="../../assets/js/main.js"></script>
 </body>
 </html>
