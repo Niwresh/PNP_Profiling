@@ -115,7 +115,7 @@ if ($gender_stats) $gender_stats->data_seek(0);
         </a>
         <a href="../logout.php" class="logout">
             <i class="fas fa-sign-out-alt"></i>
-            <span>Logout</span>
+            <span>Logout</span> 
         </a>
     </div>
 </div>
@@ -174,52 +174,6 @@ if ($gender_stats) $gender_stats->data_seek(0);
                         <i class="fas fa-chart-pie"></i>
                         <span><?php echo $female; ?> Female / <?php echo $male; ?> Male</span>
                     </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Recent Profiles -->
-        <div class="dashboard-row">
-            <div class="card full-width">
-                <div class="card-header">
-                    <h3><i class="fas fa-history"></i> Recent Profiles Added</h3>
-                    <a href="../modules/profiles/view_profiles.php" class="view-all">View All <i class="fas fa-arrow-right"></i></a>
-                </div>
-                <div class="table-responsive">
-                    <table class="data-table">
-                        <thead>
-                            <tr>
-                                <th>ID</th>
-                                <th>Full Name</th>
-                                <?php if($has_created_at): ?>
-                                <th>Date Added</th>
-                                <?php endif; ?>
-                                <th>Action</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php if($recent && $recent->num_rows > 0): ?>
-                                <?php while($row = $recent->fetch_assoc()): ?>
-                                <tr>
-                                    <td><?php echo $row['id']; ?></td>
-                                    <td><?php echo htmlspecialchars($row['first_name'] . ' ' . $row['last_name']); ?></td>
-                                    <?php if($has_created_at): ?>
-                                    <td><?php echo isset($row['created_at']) ? date('M d, Y', strtotime($row['created_at'])) : 'N/A'; ?></td>
-                                    <?php endif; ?>
-                                    <td>
-                                        <a href="../modules/profiles/view_profile.php?id=<?php echo $row['id']; ?>" class="btn-sm btn-view">
-                                            <i class="fas fa-eye"></i> View
-                                        </a>
-                                    </td>
-                                </tr>
-                                <?php endwhile; ?>
-                            <?php else: ?>
-                                <tr>
-                                    <td colspan="<?php echo $has_created_at ? 4 : 3; ?>" class="text-center">No profiles found</td>
-                                </tr>
-                            <?php endif; ?>
-                        </tbody>
-                    </table>
                 </div>
             </div>
         </div>
