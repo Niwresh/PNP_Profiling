@@ -155,3 +155,30 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
 });
+
+document.addEventListener('DOMContentLoaded', function() {
+    const religionSelect = document.getElementById('religion_select');
+    const religionManual = document.getElementById('religion_manual');
+    
+    // When selecting from dropdown, copy to manual field
+    religionSelect.addEventListener('change', function() {
+        if (this.value && this.value !== 'Other') {
+            religionManual.value = this.value;
+        } else if (this.value === 'Other') {
+            religionManual.value = '';
+            religionManual.focus();
+        }
+    });
+    
+    // When typing manually, clear the selection
+    religionManual.addEventListener('input', function() {
+        if (this.value) {
+            religionSelect.value = '';
+        }
+    });
+    
+    // If manual field has value on page load, clear selection
+    if (religionManual.value) {
+        religionSelect.value = '';
+    }
+});
